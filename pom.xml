@@ -57,7 +57,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.mazegenerator.app.Main</mainClass>
+                    <mainClass>ru.student.app.Main</mainClass>
                 </configuration>
             </plugin>
 
