@@ -14,6 +14,7 @@ import javafx.stage.Stage;
 import ru.student.generation.LoopCarver;
 import ru.student.generation.PrimMazeGenerator;
 import ru.student.model.Maze;
+import ru.student.model.Position;
 import ru.student.ui.MazeView;
 
 public class Main extends Application {
@@ -21,6 +22,7 @@ public class Main extends Application {
     private final PrimMazeGenerator generator = new PrimMazeGenerator();
     private final LoopCarver loopCarver = new LoopCarver();
 
+    private Maze maze;
     private MazeView mazeView;
 
     private TextField rowsField;
@@ -28,11 +30,21 @@ public class Main extends Application {
     private TextField loopsField;
     private Label statusLabel;
 
+    private SelectionMode selectionMode = SelectionMode.WALLS;
+
+    private enum SelectionMode {
+        WALLS,
+        START,
+        END
+    }
+
     @Override
     public void start(Stage stage) {
 
-        Maze maze = generator.generate(15, 20);
+        maze = generator.generate(15, 20);
         mazeView = new MazeView(maze);
+
+        mazeView.setCellClickHandler(this::handleCellClick);
 
         Label title = new Label("Генератор лабиринтов");
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
@@ -49,7 +61,7 @@ public class Main extends Application {
         Button generateButton = new Button("Сгенерировать");
         generateButton.setOnAction(event -> generateMaze());
 
-        HBox controls = new HBox(
+        HBox generationControls = new HBox(
                 10,
                 new Label("Строки:"),
                 rowsField,
@@ -60,11 +72,43 @@ public class Main extends Application {
                 generateButton
         );
 
-        controls.setAlignment(Pos.CENTER);
+        generationControls.setAlignment(Pos.CENTER);
 
-        statusLabel = new Label("Задайте параметры лабиринта");
+        Button wallsButton = new Button("Редактировать стены");
+        Button startButton = new Button("Выбрать начало");
+        Button endButton = new Button("Выбрать конец");
 
-        VBox topPanel = new VBox(12, title, controls, statusLabel);
+        wallsButton.setOnAction(event -> {
+            selectionMode = SelectionMode.WALLS;
+            statusLabel.setText("Режим редактирования стен: нажимайте на клетки");
+        });
+
+        startButton.setOnAction(event -> {
+            selectionMode = SelectionMode.START;
+            statusLabel.setText("Нажмите на проход, чтобы выбрать начало");
+        });
+
+        endButton.setOnAction(event -> {
+            selectionMode = SelectionMode.END;
+            statusLabel.setText("Нажмите на проход, чтобы выбрать конец");
+        });
+
+        HBox selectionControls = new HBox(
+                10, wallsButton, startButton, endButton
+        );
+
+        selectionControls.setAlignment(Pos.CENTER);
+
+        statusLabel = new Label("Выберите режим работы");
+
+        VBox topPanel = new VBox(
+                12,
+                title,
+                generationControls,
+                selectionControls,
+                statusLabel
+        );
+
         topPanel.setAlignment(Pos.CENTER);
         topPanel.setPadding(new Insets(15));
 
@@ -86,13 +130,8 @@ public class Main extends Application {
             int cols = Integer.parseInt(colsField.getText());
             int loops = Integer.parseInt(loopsField.getText());
 
-            if (rows <= 0 || cols <= 0) {
-                statusLabel.setText("Размеры должны быть положительными");
-                return;
-            }
-
-            if (loops < 0) {
-                statusLabel.setText("Количество стен не может быть отрицательным");
+            if (rows <= 0 || cols <= 0 || loops < 0) {
+                statusLabel.setText("Введите положительные размеры и неотрицательное число стен");
                 return;
             }
 
@@ -101,15 +140,88 @@ public class Main extends Application {
                 return;
             }
 
-            Maze maze = generator.generate(rows, cols);
+            maze = generator.generate(rows, cols);
             loopCarver.addLoops(maze, loops);
 
             mazeView.setMaze(maze);
 
-            statusLabel.setText("Лабиринт успешно сгенерирован");
+            selectionMode = SelectionMode.WALLS;
+            statusLabel.setText("Новый лабиринт создан. Выберите режим работы");
 
         } catch (NumberFormatException exception) {
             statusLabel.setText("Введите целые числа во все поля");
+        }
+    }
+
+    private void handleCellClick(Position position) {
+
+        if (selectionMode == SelectionMode.WALLS) {
+            editWall(position);
+            return;
+        }
+
+        if (maze.getCell(position).isWall()) {
+            statusLabel.setText("Нельзя выбрать стену. Выберите проход");
+            return;
+        }
+
+        if (selectionMode == SelectionMode.START) {
+
+            if (position.equals(maze.getEnd())) {
+                statusLabel.setText("Начало и конец не должны совпадать");
+                return;
+            }
+
+            maze.setStart(position);
+            statusLabel.setText("Начальная клетка выбрана");
+
+        } else if (selectionMode == SelectionMode.END) {
+
+            if (position.equals(maze.getStart())) {
+                statusLabel.setText("Начало и конец не должны совпадать");
+                return;
+            }
+
+            maze.setEnd(position);
+            statusLabel.setText("Конечная клетка выбрана");
+        }
+
+        mazeView.drawMaze();
+    }
+
+    private void editWall(Position position) {
+
+        if (position.equals(maze.getStart())
+                || position.equals(maze.getEnd())) {
+            statusLabel.setText("Сначала выберите другие клетки для начала и конца");
+            return;
+        }
+
+        boolean currentlyWall = maze.getCell(position).isWall();
+
+        // Не позволяем закрыть внешнюю границу лабиринта.
+        if (!currentlyWall && (
+                position.getRow() == 0
+                        || position.getCol() == 0
+                        || position.getRow() == maze.getRows() - 1
+                        || position.getCol() == maze.getCols() - 1
+        )) {
+            statusLabel.setText("Внешнюю границу лабиринта менять нельзя");
+            return;
+        }
+
+        maze.setWall(
+                position.getRow(),
+                position.getCol(),
+                !currentlyWall
+        );
+
+        mazeView.drawMaze();
+
+        if (currentlyWall) {
+            statusLabel.setText("Стена удалена");
+        } else {
+            statusLabel.setText("Стена добавлена");
         }
     }
 
