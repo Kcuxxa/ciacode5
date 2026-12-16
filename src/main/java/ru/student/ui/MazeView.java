@@ -6,7 +6,7 @@ import javafx.scene.paint.Color;
 import ru.student.model.Maze;
 
 public class MazeView extends Canvas {
-    private final Maze maze;
+    private Maze maze;
 
     public MazeView(Maze maze) {
         super(800, 600);
@@ -14,8 +14,16 @@ public class MazeView extends Canvas {
         drawMaze();
     }
 
+    public void setMaze(Maze maze) {
+        this.maze = maze;
+        drawMaze();
+    }
+
     public void drawMaze() {
         GraphicsContext gc = getGraphicsContext2D();
+
+        gc.setFill(Color.WHITE);
+        gc.fillRect(0, 0, getWidth(), getHeight());
 
         double cellWidth = getWidth() / maze.getCols();
         double cellHeight = getHeight() / maze.getRows();
@@ -39,4 +47,3 @@ public class MazeView extends Canvas {
         }
     }
 }
-
