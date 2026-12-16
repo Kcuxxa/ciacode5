@@ -6,12 +6,13 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import ru.student.model.Maze;
 import ru.student.model.Position;
-
+import java.util.List;
 import java.util.function.Consumer;
 
 public class MazeView extends Canvas {
     private Maze maze;
     private Consumer<Position> cellClickHandler;
+    private List<Position> path = List.of();
 
     public MazeView(Maze maze) {
         super(800, 600);
@@ -23,11 +24,22 @@ public class MazeView extends Canvas {
 
     public void setMaze(Maze maze) {
         this.maze = maze;
+        path = List.of();
         drawMaze();
     }
 
     public void setCellClickHandler(Consumer<Position> handler) {
         this.cellClickHandler = handler;
+    }
+
+    public void setPath(List<Position> path) {
+        this.path = path;
+        drawMaze();
+    }
+
+    public void clearPath() {
+        path = List.of();
+        drawMaze();
     }
 
     private void handleMouseClick(MouseEvent event) {
@@ -64,6 +76,8 @@ public class MazeView extends Canvas {
                     gc.setFill(Color.LIMEGREEN);
                 } else if (position.equals(maze.getEnd())) {
                     gc.setFill(Color.TOMATO);
+                } else if (path.contains(position)) {
+                    gc.setFill(Color.DODGERBLUE);
                 } else if (maze.getCell(row, col).isWall()) {
                     gc.setFill(Color.DARKSLATEGRAY);
                 } else {

@@ -15,12 +15,17 @@ import ru.student.generation.LoopCarver;
 import ru.student.generation.PrimMazeGenerator;
 import ru.student.model.Maze;
 import ru.student.model.Position;
+import ru.student.pathfinding.BidirectionalBFS;
+import ru.student.pathfinding.PathFinder;
 import ru.student.ui.MazeView;
+
+import java.util.List;
 
 public class Main extends Application {
 
     private final PrimMazeGenerator generator = new PrimMazeGenerator();
     private final LoopCarver loopCarver = new LoopCarver();
+    private final PathFinder pathFinder = new BidirectionalBFS();
 
     private Maze maze;
     private MazeView mazeView;
@@ -77,10 +82,11 @@ public class Main extends Application {
         Button wallsButton = new Button("Редактировать стены");
         Button startButton = new Button("Выбрать начало");
         Button endButton = new Button("Выбрать конец");
+        Button findPathButton = new Button("Найти маршрут");
 
         wallsButton.setOnAction(event -> {
             selectionMode = SelectionMode.WALLS;
-            statusLabel.setText("Режим редактирования стен: нажимайте на клетки");
+            statusLabel.setText("Режим редактирования стен");
         });
 
         startButton.setOnAction(event -> {
@@ -93,8 +99,10 @@ public class Main extends Application {
             statusLabel.setText("Нажмите на проход, чтобы выбрать конец");
         });
 
+        findPathButton.setOnAction(event -> findPath());
+
         HBox selectionControls = new HBox(
-                10, wallsButton, startButton, endButton
+                10, wallsButton, startButton, endButton, findPathButton
         );
 
         selectionControls.setAlignment(Pos.CENTER);
@@ -146,7 +154,7 @@ public class Main extends Application {
             mazeView.setMaze(maze);
 
             selectionMode = SelectionMode.WALLS;
-            statusLabel.setText("Новый лабиринт создан. Выберите режим работы");
+            statusLabel.setText("Новый лабиринт создан. Выберите начало и конец");
 
         } catch (NumberFormatException exception) {
             statusLabel.setText("Введите целые числа во все поля");
@@ -173,6 +181,7 @@ public class Main extends Application {
             }
 
             maze.setStart(position);
+            mazeView.clearPath();
             statusLabel.setText("Начальная клетка выбрана");
 
         } else if (selectionMode == SelectionMode.END) {
@@ -183,6 +192,7 @@ public class Main extends Application {
             }
 
             maze.setEnd(position);
+            mazeView.clearPath();
             statusLabel.setText("Конечная клетка выбрана");
         }
 
@@ -193,13 +203,12 @@ public class Main extends Application {
 
         if (position.equals(maze.getStart())
                 || position.equals(maze.getEnd())) {
-            statusLabel.setText("Сначала выберите другие клетки для начала и конца");
+            statusLabel.setText("Нельзя изменить клетку начала или конца");
             return;
         }
 
         boolean currentlyWall = maze.getCell(position).isWall();
 
-        // Не позволяем закрыть внешнюю границу лабиринта.
         if (!currentlyWall && (
                 position.getRow() == 0
                         || position.getCol() == 0
@@ -216,12 +225,34 @@ public class Main extends Application {
                 !currentlyWall
         );
 
-        mazeView.drawMaze();
+        mazeView.clearPath();
 
-        if (currentlyWall) {
-            statusLabel.setText("Стена удалена");
+        statusLabel.setText(
+                currentlyWall ? "Стена удалена" : "Стена добавлена"
+        );
+    }
+
+    private void findPath() {
+
+        if (maze.getStart() == null || maze.getEnd() == null) {
+            statusLabel.setText("Сначала выберите начало и конец");
+            return;
+        }
+
+        List<Position> path = pathFinder.findPath(
+                maze,
+                maze.getStart(),
+                maze.getEnd()
+        );
+
+        if (path.isEmpty()) {
+            mazeView.clearPath();
+            statusLabel.setText("Путь не найден");
         } else {
-            statusLabel.setText("Стена добавлена");
+            mazeView.setPath(path);
+            statusLabel.setText(
+                    "Маршрут найден! Длина маршрута: " + (path.size() - 1)
+            );
         }
     }
 
