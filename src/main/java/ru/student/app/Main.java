@@ -19,7 +19,7 @@ import ru.student.pathfinding.BidirectionalBFS;
 import ru.student.pathfinding.PathFinder;
 import ru.student.ui.MazeView;
 
-import java.util.List;
+import java.util.List;//fmlm
 
 public class Main extends Application {
 
